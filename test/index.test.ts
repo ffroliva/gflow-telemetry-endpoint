@@ -394,3 +394,46 @@ function isoWeek(d: Date): string {
   const week = Math.ceil(((t.getTime() - Date.UTC(year, 0, 1)) / 86400000 + 1) / 7);
   return `${year}-W${String(week).padStart(2, "0")}`;
 }
+
+describe("monetization scalar buckets and cross-tabs", () => {
+  it("accepts gen_bucket, active_days, surface, media_mix and records cross-tabs", async () => {
+    const res = await post(
+      report({
+        gen_bucket: "51-250",
+        active_days: "4-5",
+        surface: "both",
+        media_mix: "video_only",
+      }),
+    );
+    expect(res.status).toBe(204);
+
+    const t = await totals();
+    expect(t.get(`${WEEK}/gen_bucket/51-250`)).toBe(1);
+    expect(t.get(`${WEEK}/active_days/4-5`)).toBe(1);
+    expect(t.get(`${WEEK}/surface/both`)).toBe(1);
+    expect(t.get(`${WEEK}/media_mix/video_only`)).toBe(1);
+    expect(t.get(`${WEEK}/x:gen_bucket_active_days/51-250|4-5`)).toBe(1);
+    expect(t.get(`${WEEK}/x:gen_bucket_surface/51-250|both`)).toBe(1);
+    expect(t.get(`${WEEK}/x:gen_bucket_media_mix/51-250|video_only`)).toBe(1);
+    expect(t.get(`${WEEK}/x:gen_bucket_install_age/51-250|<1m`)).toBe(1);
+  });
+
+  it("remains backward-compatible when the new fields are omitted", async () => {
+    const res = await post(report());
+    expect(res.status).toBe(204);
+    const t = await totals();
+    expect(t.get(`${WEEK}/reports/all`)).toBe(1);
+    expect(t.get(`${WEEK}/gen_bucket/0`)).toBeUndefined();
+  });
+
+  it.each([
+    ["gen_bucket", "999+"],
+    ["gen_bucket", 10],
+    ["active_days", "8"],
+    ["surface", "web"],
+    ["media_mix", "audio_only"],
+  ])("rejects invalid %s=%p with 400", async (field, value) => {
+    const res = await post(report({ [field]: value }));
+    expect(res.status).toBe(400);
+  });
+});

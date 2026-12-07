@@ -17,6 +17,11 @@ const VALID_ENGINES = new Set(["playwright", "patchright", "other"]);
 const VALID_HOSTS = new Set(["labs", "flow", "unknown"]);
 // gflow-cli #1442: which image transport made a run's images; never a raw transport name.
 const VALID_TRANSPORTS = new Set(["direct", "ui", "other"]);
+// gflow-cli monetization signals: closed-set weekly buckets only, zero PII.
+const VALID_GEN_BUCKETS = new Set(["0", "1-10", "11-50", "51-250", "251+"]);
+const VALID_ACTIVE_DAYS = new Set(["0", "1", "2-3", "4-5", "6-7"]);
+const VALID_SURFACES_SUMMARY = new Set(["cli", "mcp", "both", "none"]);
+const VALID_MEDIA_MIX = new Set(["none", "image_only", "video_only", "both"]);
 
 const SCALAR_VALIDATORS: Record<string, (v: string) => boolean> = {
   version: (v) => /^[0-9A-Za-z.+-]{1,32}$/.test(v),
@@ -26,6 +31,10 @@ const SCALAR_VALIDATORS: Record<string, (v: string) => boolean> = {
   installer: (v) => VALID_INSTALLER.has(v),
   install_age: (v) => VALID_INSTALL_AGE.has(v),
   storage: (v) => VALID_STORAGE.has(v),
+  gen_bucket: (v) => VALID_GEN_BUCKETS.has(v),
+  active_days: (v) => VALID_ACTIVE_DAYS.has(v),
+  surface: (v) => VALID_SURFACES_SUMMARY.has(v),
+  media_mix: (v) => VALID_MEDIA_MIX.has(v),
 };
 
 const SHAPES: Record<string, readonly KeyKind[]> = {
@@ -232,6 +241,20 @@ export async function handle(request: Request, env: Env, nowMs: number = Date.no
   add("country", country, 1);
   if (typeof body.os === "string" && typeof body.install_age === "string") {
     add("x:os_install_age", `${body.os}|${body.install_age}`, 1);
+  }
+  if (typeof body.gen_bucket === "string") {
+    if (typeof body.active_days === "string") {
+      add("x:gen_bucket_active_days", `${body.gen_bucket}|${body.active_days}`, 1);
+    }
+    if (typeof body.surface === "string") {
+      add("x:gen_bucket_surface", `${body.gen_bucket}|${body.surface}`, 1);
+    }
+    if (typeof body.media_mix === "string") {
+      add("x:gen_bucket_media_mix", `${body.gen_bucket}|${body.media_mix}`, 1);
+    }
+    if (typeof body.install_age === "string") {
+      add("x:gen_bucket_install_age", `${body.gen_bucket}|${body.install_age}`, 1);
+    }
   }
 
   for (const field of Object.keys(SCALAR_VALIDATORS)) {
