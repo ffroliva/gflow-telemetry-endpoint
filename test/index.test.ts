@@ -423,7 +423,15 @@ describe("monetization scalar buckets and cross-tabs", () => {
     expect(res.status).toBe(204);
     const t = await totals();
     expect(t.get(`${WEEK}/reports/all`)).toBe(1);
-    expect(t.get(`${WEEK}/gen_bucket/0`)).toBeUndefined();
+    expect(
+      [...t.keys()].some(
+        (k) =>
+          k.includes("gen_bucket") ||
+          k.includes("/active_days/") ||
+          k.includes("/surface/") ||
+          k.includes("/media_mix/"),
+      ),
+    ).toBe(false);
   });
 
   it.each([
@@ -435,5 +443,6 @@ describe("monetization scalar buckets and cross-tabs", () => {
   ])("rejects invalid %s=%p with 400", async (field, value) => {
     const res = await post(report({ [field]: value }));
     expect(res.status).toBe(400);
+    expect((await totals()).size).toBe(0);
   });
 });
