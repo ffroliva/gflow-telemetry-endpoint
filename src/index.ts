@@ -16,7 +16,7 @@ const VALID_STORAGE = new Set(["local", "s3", "gcs", "other"]);
 const VALID_ENGINES = new Set(["playwright", "patchright", "other"]);
 const VALID_HOSTS = new Set(["labs", "flow", "unknown"]);
 // gflow-cli #1442: which image transport made a run's images; never a raw transport name.
-const VALID_TRANSPORTS = new Set(["direct", "ui", "other"]);
+const VALID_TRANSPORTS = new Set(["direct", "ui", "api", "other"]);
 // gflow-cli monetization signals: closed-set weekly buckets only, zero PII.
 const VALID_GEN_BUCKETS = new Set(["0", "1-10", "11-50", "51-250", "251+"]);
 const VALID_ACTIVE_DAYS = new Set(["0", "1", "2-3", "4-5", "6-7"]);
@@ -53,6 +53,8 @@ const SHAPES: Record<string, readonly KeyKind[]> = {
   engines: ["engine"],
   hosts: ["host"],
   transports: ["transport"],
+  transport_models: ["transport", "key"],
+  transport_outcomes: ["transport", "key"],
 };
 
 const ALLOWED_KEYS = new Set([
