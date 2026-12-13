@@ -364,6 +364,31 @@ describe("transports (gflow-cli #1442)", () => {
   });
 });
 
+describe("api transport (transport_models, transport_outcomes)", () => {
+  it("accepts the api transport in both nested fields and counts each leaf", async () => {
+    const res = await post(
+      report({
+        transport_models: { api: { veo_3: 4 } },
+        transport_outcomes: { api: { success: 3, failure: 1 } },
+      }),
+    );
+    expect(res.status).toBe(204);
+    const t = await totals();
+    expect(t.get(`${WEEK}/transport_models/api|veo_3`)).toBe(4);
+    expect(t.get(`${WEEK}/transport_outcomes/api|success`)).toBe(3);
+    expect(t.get(`${WEEK}/transport_outcomes/api|failure`)).toBe(1);
+  });
+
+  it.each([
+    [{ transport_models: { bogus: { veo_3: 1 } } }],
+    [{ transport_outcomes: { api_http: { success: 1 } } }],
+    [{ transport_models: { api: 4 } }],
+  ])("rejects an unknown transport or bad shape with 400 and writes nothing: %j", async (extra) => {
+    expect((await post(report(extra))).status).toBe(400);
+    expect((await totals()).size).toBe(0);
+  });
+});
+
 describe("routing through the deployed worker entry", () => {
   it("answers 204 to POST /v1/report", async () => {
     // SELF uses real server time, so build a report for the current ISO week.
