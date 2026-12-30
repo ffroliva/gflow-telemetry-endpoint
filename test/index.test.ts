@@ -219,6 +219,15 @@ describe("POST /v1/report", () => {
     expect((await totals()).get(`${WEEK}/reports/all`)).toBe(1);
   });
 
+  it("finds expired seen rows through an index, not by scanning the table on every report", async () => {
+    const { results } = await baseEnv.DB.prepare(
+      "EXPLAIN QUERY PLAN DELETE FROM seen WHERE expires <= ?",
+    )
+      .bind(Math.floor(NOW / 1000))
+      .all<{ detail: string }>();
+    expect(results.map((r) => r.detail).join()).toContain("USING INDEX seen_expires");
+  });
+
   // STOPPED is a plain var, so a test overrides it by passing a modified env to the exported handler.
   it("answers 410 to everything when STOPPED is not 0, before reading the body", async () => {
     const stopped = { ...baseEnv, STOPPED: "1" };
